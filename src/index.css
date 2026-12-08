@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #171717;
+  background: #f7f4f1;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Keyboard users always see where they are; mouse clicks stay clean. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #d85e36;
+  outline-offset: 2px;
+}
+
+/* Respect the reader's motion preference everywhere (carousels, transitions, hovers). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-newsroom-theme] { --workspace-loading-bg: #f9fbfb; --workspace-loading-text: #182b26; background: var(--workspace-loading-bg); color: var(--workspace-loading-text); }
+html[data-newsroom-theme="dark"] { --workspace-loading-bg: #0b1411; --workspace-loading-text: #e8efeb; color-scheme: dark; }
+html[data-newsroom-theme] body, html[data-newsroom-theme] #root { min-height: 100vh; background: var(--workspace-loading-bg); color: var(--workspace-loading-text); }
+html[data-newsroom-theme] .workspace-loading { min-height: 100vh; margin: 0; display: grid; place-items: center; background: var(--workspace-loading-bg); color: var(--workspace-loading-text); }

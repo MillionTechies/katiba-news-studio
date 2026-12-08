@@ -1,0 +1,28 @@
+name: CI
+
+# Every push to every branch, merge requests, and a manual "Run workflow" button.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  # One job, so `npm ci` runs once. Steps run in order: a lint failure stops the run before
+  # the build. The app is at the repository root.
+  check:
+    image: node
+    steps:
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      # `npm run build` type-checks (tsc -b) before bundling, so type errors fail here.
+      - name: Type-check and build
+        run: npm run build
+
+      - name: Tests
+        run: npm test --if-present

@@ -1,0 +1,123 @@
+/*
+ * Motion for the whole app, in one place.
+ *
+ * Rules (see the UI/UX guidelines in README.md):
+ * - Motion explains a change: something appeared, can be pressed, or is working.
+ *   Nothing moves just for decoration, and nothing loops except "busy" spinners.
+ * - Only transform and opacity animate (no layout properties), 150-250ms.
+ * - Enter with ease-out, exit/press faster than enter.
+ * - index.css turns all of this off for people who ask for reduced motion.
+ */
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes motion-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes motion-slide-up {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes motion-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* New content arriving: a switched dashboard tab, a loaded panel, a status message. */
+.ad-panel,
+.nd-panel,
+.ad-alert,
+.nd-error,
+.nd-notice,
+.as-alert,
+.published-card,
+.feature-card {
+  animation: motion-fade-up var(--motion-base) var(--ease-out) backwards; /* "backwards": hover transforms still apply after it ends */
+}
+
+/* The cookie notice slides in from the edge it is attached to. */
+.cookie-notice {
+  animation: motion-slide-up var(--motion-base) var(--ease-out) backwards; /* "backwards": hover transforms still apply after it ends */
+}
+
+/* "Working" indicators. */
+.ad-spin {
+  animation: motion-spin 0.9s linear infinite;
+}
+
+/* Things you can press lift slightly on hover and settle when pressed. */
+.ad-stat-clickable,
+.published-card,
+.feature-card,
+.nd-quick-link {
+  transition:
+    transform var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out),
+    border-color var(--motion-fast) ease-out;
+}
+
+@media (hover: hover) {
+  .ad-stat-clickable:hover,
+  .published-card:hover,
+  .feature-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgb(20 48 44 / 0.08);
+  }
+
+  .nd-quick-link:hover {
+    transform: translateX(2px);
+  }
+}
+
+.ad-stat-clickable:active,
+.published-card:active,
+.feature-card:active,
+.ad-button:active,
+.carousel-controls button:active,
+.theme-toggle:active {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+}
+
+/* Buttons and links change colour smoothly instead of snapping. */
+.ad-button,
+.carousel-controls button,
+.theme-toggle,
+.header-signin,
+.news-nav a,
+.latest-list a {
+  transition:
+    color var(--motion-fast) ease-out,
+    background-color var(--motion-fast) ease-out,
+    border-color var(--motion-fast) ease-out,
+    transform var(--motion-fast) ease-out;
+}
+
+/* Clickable stat cards are <button>s; reset the browser's button look. */
+button.ad-stat {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Icons inline with text sit on the text's centre line. */
+.ad-card-actions > span,
+.ad-button,
+.nd-back,
+.ad-stat-icon-wrap,
+.nd-library-empty > span,
+.nd-voice > span,
+.nd-sidebar-note > span,
+.as-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}

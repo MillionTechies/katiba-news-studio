@@ -1,0 +1,97 @@
+/* Writer profile form. Follows the dashboard theme through its --nd-* variables; the
+   fallbacks are the light sign-up colours used during first-time setup. */
+.pf {
+  --pf-text: var(--nd-text, #0d1c21);
+  --pf-muted: var(--nd-muted, #5d6669);
+  --pf-surface: var(--nd-surface, #fff);
+  --pf-soft: var(--nd-soft, #f1ece6);
+  --pf-border: var(--nd-border, #ddd5cc);
+  --pf-accent: #ef7651;
+  --pf-accent-ink: #b2441d;
+  display: grid;
+  gap: 24px;
+  color: var(--pf-text);
+}
+.pf-edit { max-width: 720px; }
+
+.pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pf-wide { grid-column: 1 / -1; }
+.pf-field { display: grid; gap: 7px; align-content: start; }
+.pf-field label, .pf-chips-field legend { font-size: 14px; font-weight: 600; color: var(--pf-text); }
+.pf-field small { font-size: 13px; color: var(--pf-muted); }
+
+.pf-field :is(input, select, textarea) {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--pf-border);
+  border-radius: 10px;
+  background: var(--pf-surface);
+  color: var(--pf-text);
+  font: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.pf-field textarea { resize: vertical; line-height: 1.5; }
+.pf-field select { appearance: none; padding-right: 40px; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.pf-field select:invalid { color: var(--pf-muted); }
+.pf-field :is(input, select, textarea):focus { outline: none; border-color: var(--pf-accent); box-shadow: 0 0 0 4px rgb(239 118 81 / 0.18); }
+
+.pf-chips-field { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pf-chips-field legend { display: flex; width: 100%; justify-content: space-between; padding: 0; margin-bottom: 10px; }
+.pf-chips-field legend span { font-weight: 400; color: var(--pf-muted); font-variant-numeric: tabular-nums; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--pf-border);
+  border-radius: 999px;
+  background: var(--pf-surface);
+  color: var(--pf-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.pf-chip:hover:not(:disabled) { border-color: var(--pf-accent); }
+.pf-chip[aria-pressed='true'] { border-color: var(--pf-accent); background: rgb(239 118 81 / 0.14); color: var(--pf-text); font-weight: 600; }
+.pf-chip[aria-pressed='true'] svg { color: var(--pf-accent); }
+.pf-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.pf-chip:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
+
+.pf-more { border-top: 1px solid var(--pf-border); padding-top: 18px; }
+.pf-more-body { display: grid; gap: 20px; margin-top: 20px; }
+.pf-more summary { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; list-style: none; }
+.pf-more summary::-webkit-details-marker { display: none; }
+.pf-more summary::before { content: '+'; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--pf-soft); color: var(--pf-text); font-weight: 700; }
+.pf-more[open] summary::before { content: '−'; }
+.pf-more summary span { font-size: 13px; font-weight: 400; color: var(--pf-muted); }
+
+.pf-agree { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--pf-border); border-radius: 12px; background: var(--pf-soft); font-size: 14px; line-height: 1.45; cursor: pointer; }
+.pf-agree input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--pf-accent); flex: 0 0 auto; }
+
+.pf-error { margin: 0; padding: 12px 14px; border: 1px solid #f1c4bd; border-radius: 10px; background: #fdf0ee; color: #9c2a1c; font-size: 14px; }
+.pf-saved { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: #15803d; font-weight: 600; font-size: 14px; }
+
+.pf-actions { display: flex; justify-content: flex-end; }
+.pf-onboarding .pf-actions { justify-content: stretch; }
+.pf-primary, .pf-secondary { min-height: 48px; padding: 0 22px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+.pf-primary { border: 0; background: #0d1c21; color: #f5f1eb; }
+.pf-onboarding .pf-primary { width: 100%; height: 50px; }
+.pf-primary:hover { background: #16313a; }
+.pf-primary:disabled { opacity: 0.6; cursor: wait; }
+.pf-secondary { border: 1px solid var(--pf-border); background: var(--pf-surface); color: var(--pf-text); }
+
+.pf-state { display: grid; gap: 12px; justify-items: start; color: var(--pf-muted, #5d6669); }
+
+/* Dark dashboards: keep the primary button visible on dark surfaces. */
+:is(.ad-shell.dark, .nd-shell[data-theme='dark']) .pf-primary { background: var(--pf-accent); color: #1a0d07; }
+:is(.ad-shell.dark, .nd-shell[data-theme='dark']) .pf-primary:hover { background: #f48a69; }
+:is(.ad-shell.dark, .nd-shell[data-theme='dark']) .pf-error { background: rgb(220 38 38 / 0.12); border-color: rgb(248 113 113 / 0.4); color: #fca5a5; }
+:is(.ad-shell.dark, .nd-shell[data-theme='dark']) .pf-saved { color: #4ade80; }
+
+@media (max-width: 560px) {
+  .pf-grid { grid-template-columns: 1fr; }
+}
