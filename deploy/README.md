@@ -34,14 +34,16 @@ browser ─► studio.katibanews.co.ke ─► Caddy ─► katiba-studio-web (se
 2. **Checkout** (as the user that owns `/var/www/projects`, e.g. `dev`):
    ```bash
    cd /var/www/projects
-   git clone git@github.com:MillionTechies/katiba-news-studio.git
+   git clone https://github.com/MillionTechies/katiba-news-studio.git
    cd katiba-news-studio && git switch main
    cp deploy/.env.example deploy/.env && chmod 600 deploy/.env
    ```
    Check `deploy/.env`: `BACKEND_URL` is already the backend app's CodePinion address;
    change it only if the backend moves. `PROXY_NETWORK` is the same as in Community's `.env`.
-   The server needs a GitHub key that can read this repository (a deploy key), so
-   `git pull` works without a prompt.
+   The repository is public, so the HTTPS clone needs no key and `git pull` works without
+   a prompt. If it is ever made private, give the server read access with a deploy key
+   (repository Settings > Deploy keys, write access off) and switch the checkout to
+   `git@github.com:MillionTechies/katiba-news-studio.git` with `git remote set-url origin`.
 3. **Backend**: on the backend app's Variables tab on CodePinion, add
    `https://studio.katibanews.co.ke` to `CSRF_TRUSTED_ORIGINS` and redeploy it. Django
    admin forms are posted from the studio.
