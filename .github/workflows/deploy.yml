@@ -1,0 +1,65 @@
+name: Deploy studio
+
+# Deploys studio.katibanews.co.ke whenever a change is merged into main, or on demand from
+# the Actions tab (Run workflow).
+#
+# It connects to the server over SSH with a key that can only run deploy/deploy.sh (a
+# forced command in the server's authorized_keys), so the deploy logic lives in deploy.sh
+# and this file just starts it. A failure turns the run red and GitHub emails whoever
+# merged. The deploy.sh output is in the log.
+#
+# Setup (deploy/README.md, "Automatic deploys"):
+#   secrets    DEPLOY_SSH_KEY       private key of the forced-command key
+#              DEPLOY_KNOWN_HOSTS   ssh-keyscan -t ed25519 <server ip>
+#   variables  DEPLOY_HOST          server IP or hostname
+#              DEPLOY_USER          SSH user that owns the checkout (e.g. dev)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a second merge waits for the first deploy to finish.
+concurrency:
+  group: deploy-studio-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Run deploy.sh on the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+        run: |
+          for name in SSH_KEY KNOWN_HOSTS DEPLOY_HOST DEPLOY_USER; do
+            [ -n "${!name}" ] || { echo "::error::$name is not set. See deploy/README.md, Automatic deploys."; exit 1; }
+          done
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The server ignores the command and runs deploy.sh.
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 "$DEPLOY_USER@$DEPLOY_HOST" deploy
+
+      - name: Check the public site
+        run: |
+          site=https://studio.katibanews.co.ke
+          failed=0
+          check() {
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$2" || true)"
+            if [ "$code" = 200 ]; then echo "$1: $2 answered 200"; else echo "::error::$1: $2 answered $code, expected 200"; failed=1; fi
+          }
+          check "studio" "$site/"
+          check "app route" "$site/writer/login"
+          check "health" "$site/healthz"
+          check "backend through the studio" "$site/static/admin/css/base.css"
+          exit "$failed"

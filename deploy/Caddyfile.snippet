@@ -1,0 +1,14 @@
+# Add to the server's Caddyfile (next to Community's and the identity server's sites), then
+# reload Caddy. Cloudflare DNS for the hostname is DNS only (grey cloud), so Caddy obtains
+# the certificate itself.
+#
+# Caddy runs in Docker on PROXY_NETWORK, where the studio is katiba-studio-web.
+studio.katibanews.co.ke {
+	reverse_proxy katiba-studio-web:8080
+	# Image uploads pass through the studio on their way to Django.
+	request_body {
+		max_size 20MB
+	}
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+}
