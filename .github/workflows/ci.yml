@@ -1,0 +1,67 @@
+name: CI
+
+# Checks every pull request and every push to a branch. main is checked by the deploy
+# workflow, which calls this one and deploys only if it passes.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run that is still going, except on main,
+# where every merge is checked and deployed in turn.
+concurrency:
+  group: ci-${{ github.workflow_ref }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check:
+    name: Lint, type-check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      # `npm run build` type-checks (tsc -b) before bundling, so type errors fail here.
+      - name: Type-check and build
+        run: npm run build
+      - name: Tests
+        run: npm test --if-present
+      - name: Security audit
+        run: npm audit --audit-level=high
+
+  image:
+    name: Production image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build deploy/web.Dockerfile
+        run: docker build -f deploy/web.Dockerfile -t katiba-studio-web:ci .
+      # Start the image the way the server does and ask it for pages. The backend is not
+      # contacted: /healthz and the app's pages are served by server.mjs itself.
+      - name: Smoke test
+        run: |
+          docker run -d --name studio -p 8080:8080 -e BACKEND_URL=http://backend.invalid katiba-studio-web:ci
+          for _ in $(seq 1 20); do curl -fs http://localhost:8080/healthz >/dev/null && break; sleep 1; done
+          failed=0
+          for path in /healthz / /writer/login /robots.txt; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080$path)"
+            if [ "$code" = 200 ]; then echo "$path answered 200"; else echo "::error::$path answered $code, expected 200"; failed=1; fi
+          done
+          # Backend paths must go to the backend, not fall through to the app's index.html.
+          code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/news/)"
+          if [ "$code" = 502 ]; then echo "/api/ is forwarded to BACKEND_URL"; else echo "::error::/api/news/ answered $code, expected 502 from the unreachable test backend"; failed=1; fi
+          [ "$failed" = 0 ] || docker logs studio
+          exit "$failed"

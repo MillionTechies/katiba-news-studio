@@ -83,6 +83,16 @@ the two path lists in step.
 | `npm run build` | Type-check, then build to `dist/` |
 | `npm start` | Production server: serves `dist/`, forwards backend paths |
 
+## CI/CD
+
+| Workflow | Runs on | What it does |
+| --- | --- | --- |
+| [`ci.yml`](.github/workflows/ci.yml) | Every pull request and branch push | Lint, type-check and build, tests (when there are any), `npm audit` (high and above), then builds the production image and smoke-tests it |
+| [`deploy.yml`](.github/workflows/deploy.yml) | Every merge into `main` | Runs CI; if it passes, deploys to the server and checks the live site |
+
+A failing check on `main` stops the deploy, and the site keeps running the last good
+version.
+
 ## Deploying
 
 Production runs in Docker on the A Million Techies server, behind the same Caddy as
