@@ -29,7 +29,8 @@ browser ─► studio.katibanews.co.ke ─► Caddy ─► katiba-studio-web (se
 
 1. **DNS**: `katibanews.co.ke` is on Cloudflare. Add an A record `studio` pointing at the
    server's IP (the one `community.amilliontechies.com` uses), set to DNS only (grey
-   cloud), so Caddy can get the certificate.
+   cloud), so Caddy can get the certificate. An A record, not a CNAME: the server is
+   addressed by IP. The studio needs no API hostname; it forwards API calls itself.
 2. **Checkout** (as the user that owns `/var/www/projects`, e.g. `dev`):
    ```bash
    cd /var/www/projects
@@ -37,8 +38,8 @@ browser ─► studio.katibanews.co.ke ─► Caddy ─► katiba-studio-web (se
    cd katiba-news-studio && git switch main
    cp deploy/.env.example deploy/.env && chmod 600 deploy/.env
    ```
-   Fill in `deploy/.env`: `BACKEND_URL` is the backend app's own address from its
-   CodePinion page. `PROXY_NETWORK` is the same as in Community's `.env`.
+   Check `deploy/.env`: `BACKEND_URL` is already the backend app's CodePinion address;
+   change it only if the backend moves. `PROXY_NETWORK` is the same as in Community's `.env`.
    The server needs a GitHub key that can read this repository (a deploy key), so
    `git pull` works without a prompt.
 3. **Backend**: on the backend app's Variables tab on CodePinion, add
