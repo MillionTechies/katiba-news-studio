@@ -83,9 +83,15 @@ the two path lists in step.
 | `npm run build` | Type-check, then build to `dist/` |
 | `npm start` | Production server: serves `dist/`, forwards backend paths |
 
-## Deploying on CodePinion
+## Deploying
 
-Deploy as its own **hosted app**, separate from the public paper:
+Production runs in Docker on the A Million Techies server, behind the same Caddy as
+Community, and every merge into `main` deploys it. [`deploy/README.md`](deploy/README.md)
+covers the first deploy and automatic deploys.
+
+### On CodePinion instead
+
+The app can also run as its own CodePinion **hosted app**, separate from the public paper:
 
 1. Create the app (Buildpack). It runs `npm ci`, `npm run build`, then `npm start`.
 2. Variables: `BACKEND_URL=https://api.katibanews.co.ke`.
