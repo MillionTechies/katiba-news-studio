@@ -439,3 +439,10 @@
 .nd-sidebar .nd-nav-parent > :first-child { flex: 1; min-width: 0; text-align: left; }
 .nd-sidebar .nd-nav-parent .nd-nav-disclosure { flex: 0 0 34px; padding: 8px; text-align: center; font-size: 16px; }
 .nd-sidebar .nd-nav-children[hidden] { display: none; }
+
+/* Writer / Editor access checkboxes in account management. */
+.nd-role-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.nd-role-choices legend { width: 100%; padding: 0; margin-bottom: 8px; font-size: 12px; font-weight: 600; }
+.nd-shell .nd-role-choices label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.nd-role-choices input { width: auto; margin: 0; accent-color: var(--nd-accent); }
+.nd-role-choices:disabled label { cursor: progress; opacity: .7; }

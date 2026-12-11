@@ -7,6 +7,7 @@ import './profile-design.css'
 import { signOut } from '../../auth/session'
 import { NavigationIcon } from '../../dashboard/components/NavigationIcon'
 import { ThemeToggle } from '../../dashboard/components/ThemeToggle'
+import { WorkspaceSwitch } from '../../dashboard/components/WorkspaceSwitch'
 import AuthorSettings from './AuthorSettings'
 import { useDashboardTheme } from '../../dashboard/hooks/useDashboardTheme'
 import './writer-theme.css'
@@ -1609,13 +1610,15 @@ function AuthorDashboard() {
             <Search className="ad-search-icon" size={16} aria-hidden="true" />
           </label>
 
+          <WorkspaceSwitch current="Author" />
+
           <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
 
           <div className="ad-user-chip">
             <ProfilePhoto initials={initials || 'A'} />
             <div>
               <div className="ad-user-name">{authorName.split(' ')[0] || 'Author'}</div>
-              <span className="ad-user-role">{session.role || 'Author'}</span>
+              <span className="ad-user-role">Writer</span>
             </div>
           </div>
           
