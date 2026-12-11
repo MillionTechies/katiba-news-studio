@@ -446,3 +446,8 @@
 .nd-shell .nd-role-choices label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .nd-role-choices input { width: auto; margin: 0; accent-color: var(--nd-accent); }
 .nd-role-choices:disabled label { cursor: progress; opacity: .7; }
+
+/* A writer's published story that they have hidden from readers, or that is live. */
+.nd-badge.nd-hidden-badge { background: var(--workspace-accent-soft); color: var(--workspace-text); text-transform: none; }
+.nd-card-image > .nd-badge.nd-card-hidden { left: auto; right: 12px; background: #1f2d29; color: #fff; }
+.nd-compose-status .nd-hidden-badge { margin-left: 2px; }

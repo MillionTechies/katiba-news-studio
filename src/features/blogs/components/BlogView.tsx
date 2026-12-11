@@ -25,6 +25,8 @@ type BlogItem = {
   created_at: string;
   status: BlogStatus;
   feedback?: string;
+  /** False when the writer has hidden this published post from readers. */
+  is_active?: boolean;
 };
 
 type BlogViewProps = {
@@ -135,6 +137,7 @@ function normalizePost(value: unknown): BlogItem | null {
     created_at: post.created_at || '',
     status: normalizeStatus(post.status),
     feedback: post.feedback,
+    is_active: post.is_active !== false,
   };
 }
 
@@ -269,8 +272,10 @@ export function BlogView({
   const publishedPosts = posts.filter((post) => post.status === 'published');
   const totalLikes = publishedPosts.reduce((sum, post) => sum + (post.likes_count || 0), 0);
 
-  const savePost = async (event: React.FormEvent<HTMLFormElement>, status: 'draft' | 'under_review') => {
+  const savePost = async (event: React.FormEvent<HTMLFormElement>, chosen: 'draft' | 'under_review') => {
     event.preventDefault();
+    // A published post stays published: the writer's edits go live when saved.
+    const status: BlogStatus = editingPost?.status === 'published' ? 'published' : chosen;
     setError('');
     setSuccess('');
     const cleanTitle = title.trim();
@@ -295,7 +300,7 @@ export function BlogView({
       setContent('');
       setNewPostStatus('draft');
       setEditingPost(null);
-      setSuccess(status === 'draft' ? 'Your post was saved as a draft.' : 'Your post was submitted for review.');
+      setSuccess(status === 'published' ? 'Your changes are live.' : status === 'draft' ? 'Your post was saved as a draft.' : 'Your post was submitted for review.');
       await loadPosts();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save your post.');
@@ -322,6 +327,49 @@ export function BlogView({
       await loadPosts();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not update the post status.');
+    } finally {
+      setSavingStatusId(null);
+    }
+  };
+
+  /** Hide a published post from readers, or show it again. Nothing is deleted. */
+  const toggleActive = async (post: BlogItem) => {
+    const hide = post.is_active !== false;
+    if (hide && !window.confirm(`Hide "${post.title}" from readers? You can show it again at any time.`)) return;
+    setError('');
+    setSuccess('');
+    setSavingStatusId(post.id);
+    try {
+      const response = await sessionFetch(`${API_BASE}${encodeURIComponent(post.slug)}/`, {
+        method: 'PATCH',
+        headers: headers(true),
+        body: JSON.stringify({ is_active: !hide }),
+      });
+      const data = await readResponse(response);
+      if (!response.ok) throw new Error(errorMessage(data, hide ? 'Could not hide the post.' : 'Could not show the post.'));
+      setPosts((current) => current.map((item) => (item.id === post.id ? { ...item, is_active: !hide } : item)));
+      setSuccess(hide ? 'Post hidden from readers.' : 'Post is visible to readers again.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not change visibility.');
+    } finally {
+      setSavingStatusId(null);
+    }
+  };
+
+  const deletePost = async (post: BlogItem) => {
+    const live = post.status === 'published';
+    if (!window.confirm(`Delete "${post.title}" permanently?${live ? ' It will be removed from the public site.' : ''} This cannot be undone.`)) return;
+    setError('');
+    setSuccess('');
+    setSavingStatusId(post.id);
+    try {
+      const response = await sessionFetch(`${API_BASE}${encodeURIComponent(post.slug)}/`, { method: 'DELETE', headers: headers() });
+      if (!response.ok) throw new Error(errorMessage(await readResponse(response), 'Could not delete the post.'));
+      setPosts((current) => current.filter((item) => item.id !== post.id));
+      if (editingPost?.id === post.id) { setEditingPost(null); setTitle(''); setContent(''); }
+      setSuccess('Post deleted.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete the post.');
     } finally {
       setSavingStatusId(null);
     }
@@ -525,17 +573,30 @@ export function BlogView({
                               <p className="text-xs text-slate-500">{formatDate(post.created_at)}</p>
                             </div>
                           </div>
-                          <StatusBadge status={post.status} />
+                          <div className="flex items-center gap-2">
+                            {post.status === 'published' && post.is_active === false && (
+                              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">Hidden</span>
+                            )}
+                            <StatusBadge status={post.status} />
+                          </div>
                         </div>
                         <h3 className="mb-2 text-lg font-semibold text-slate-900">{post.title}</h3>
                         <p className="whitespace-pre-wrap text-sm text-slate-600 leading-relaxed">{displayedContent}</p>
                       </div>
 
                       <div className="bg-slate-50 border-t border-slate-100 px-5 py-4">
-                        {isOwnPost && (post.status === 'draft' || post.status === 'rejected') && (
-                          <div className="mb-4 flex gap-2">
+                        {isOwnPost && (post.status === 'draft' || post.status === 'rejected' || post.status === 'published') && (
+                          <div className="mb-4 flex flex-wrap gap-2">
                             <button onClick={(e) => { e.stopPropagation(); setEditingPost(post); setTitle(post.title); setContent(post.content); setNewPostStatus('draft'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="text-xs font-medium text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded bg-white border border-slate-200 shadow-sm">
-                              Edit Draft
+                              {post.status === 'published' ? 'Edit' : 'Edit Draft'}
+                            </button>
+                            {post.status === 'published' && (
+                              <button disabled={savingStatusId === post.id} onClick={(e) => { e.stopPropagation(); void toggleActive(post); }} className="text-xs font-medium text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded bg-white border border-slate-200 shadow-sm disabled:opacity-50">
+                                {post.is_active === false ? 'Show to readers' : 'Hide from readers'}
+                              </button>
+                            )}
+                            <button disabled={savingStatusId === post.id} onClick={(e) => { e.stopPropagation(); void deletePost(post); }} className="text-xs font-medium text-red-700 hover:bg-red-50 px-3 py-1.5 rounded bg-white border border-red-200 shadow-sm disabled:opacity-50">
+                              Delete
                             </button>
                             {post.status === 'draft' && (
                               <button 
@@ -605,13 +666,15 @@ export function BlogView({
                   <label className="mb-1.5 block text-sm font-medium text-slate-600">Content</label>
                   <textarea value={content} onChange={(event) => setContent(event.target.value)} rows={6} required className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 shadow-sm" />
                 </div>
-                <div>
+                {editingPost?.status === 'published' ? (
+                  <p className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">Published · your changes go live when you save.</p>
+                ) : <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-600">Action</label>
                   <select value={newPostStatus} onChange={(event) => setNewPostStatus(event.target.value as 'draft' | 'under_review')} className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 shadow-sm cursor-pointer">
                     <option value="draft">Save as Draft</option>
                     <option value="under_review">Submit for Review</option>
                   </select>
-                </div>
+                </div>}
                 <button type="submit" disabled={saving || !title.trim() || !content.trim()} className="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 transition-colors shadow-sm">
                   {saving ? 'Saving...' : 'Save Blog'}
                 </button>
