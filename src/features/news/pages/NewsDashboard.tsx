@@ -23,7 +23,7 @@ import { publicUrl } from '../../../publicSite'
 
 type Access = { id: number; username: string; can_write: boolean; can_review: boolean }
 type Category = { id: number; name: string }
-type Story = { id: number; title: string; content: string; category: number; category_name: string; author: number; author_username: string; status: string; feedback: string; updated_at: string; submitted_at?: string | null; featured_image: string | null; featured_image_url: string | null; featured_image_alt: string; featured_image_caption: string }
+type Story = { id: number; title: string; content: string; category: number; category_name: string; author: number; author_username: string; status: string; feedback: string; updated_at: string; submitted_at?: string | null; featured_image: string | null; featured_image_url: string | null; featured_image_external_url?: string; featured_image_alt: string; featured_image_caption: string }
 const statuses = ['draft', 'submitted', 'approved', 'rejected', 'published']
 
 const statusIcons = { draft: FileText, submitted: Clock3, approved: CircleCheck, rejected: RotateCcw, published: Globe2 }
@@ -51,6 +51,7 @@ export default function NewsDashboard() {
   const [notice, setNotice] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [featuredImage, setFeaturedImage] = useState<UploadedImage | null>(null)
+  const [featuredLink, setFeaturedLink] = useState('')
   const [featuredAlt, setFeaturedAlt] = useState('')
   const [featuredCaption, setFeaturedCaption] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -91,6 +92,7 @@ export default function NewsDashboard() {
   function fillStory(story: Story | null) {
     setPreview(false); setAddingCategory(false); setNewCategoryName('')
     setFeaturedImage(story?.featured_image && story.featured_image_url ? { id: story.featured_image, url: story.featured_image_url } : null)
+    setFeaturedLink(story?.featured_image_external_url || '')
     setFeaturedAlt(story?.featured_image_alt || ''); setFeaturedCaption(story?.featured_image_caption || '')
     setSelected(story); setComposing(true); setTitle(story?.title || ''); setContent(story?.content || '')
     setCategory(String(story?.category || categories[0]?.id || '')); setFeedback(''); setDeleting(false); setError(''); setNotice('')
@@ -100,7 +102,7 @@ export default function NewsDashboard() {
   const editable = !selected ? mode === 'writer' : mode === 'writer' ? ownEditable : selected.status === 'submitted'
   const reviewable = mode === 'editor' && selected?.status === 'submitted'
   const scoped = stories.filter(story => mode === 'writer' ? story.author === access?.id : story.status !== 'draft')
-  const dirty = selected && (title !== selected.title || content !== selected.content || category !== String(selected.category) || (featuredImage?.id || null) !== selected.featured_image || featuredAlt !== selected.featured_image_alt || featuredCaption !== selected.featured_image_caption)
+  const dirty = selected && (title !== selected.title || content !== selected.content || category !== String(selected.category) || (featuredImage?.id || null) !== selected.featured_image || featuredLink.trim() !== (selected.featured_image_external_url || '') || featuredAlt !== selected.featured_image_alt || featuredCaption !== selected.featured_image_caption)
 
   const basePath = `/news/dashboard/${mode}`
   function navigate(page: string, saved = false) {
@@ -154,7 +156,7 @@ export default function NewsDashboard() {
 
   function save(event: FormEvent) {
     event.preventDefault()
-    void mutate(() => api(selected ? `/api/news/stories/${selected.id}/` : '/api/news/stories/', selected ? 'PATCH' : 'POST', { title, content, category: Number(category), featured_image: featuredImage?.id || null, featured_image_alt: featuredAlt, featured_image_caption: featuredCaption }), 'Story saved.')
+    void mutate(() => api(selected ? `/api/news/stories/${selected.id}/` : '/api/news/stories/', selected ? 'PATCH' : 'POST', { title, content, category: Number(category), featured_image: featuredImage?.id || null, featured_image_external_url: featuredImage ? '' : featuredLink.trim(), featured_image_alt: featuredAlt, featured_image_caption: featuredCaption }), 'Story saved.')
   }
 
   async function addCategoryToStory() {
@@ -223,7 +225,7 @@ export default function NewsDashboard() {
             </section>}
 
             {composing && <section className="nd-panel nd-compose"><div className="nd-compose-status"><span className={`nd-badge nd-${selected?.status || 'draft'}`}>{selected?.status || 'New draft'}</span><span>{dirty || (!selected && (title || content)) ? 'Unsaved changes' : selected ? 'Saved story' : 'Start your draft'}</span><span>{new DOMParser().parseFromString(content, 'text/html').body.textContent?.trim().split(/\s+/).filter(Boolean).length || 0} words</span></div><div className="nd-panel-heading"><h2>{selected ? editable ? 'Edit story' : 'Story details' : 'Create a news draft'}</h2><div className="nd-actions"><button type="button" disabled={uploading} onClick={() => setPreview(!preview)}>{preview ? 'Back to editing' : 'Preview story'}</button><button disabled={busy || uploading} onClick={() => navigate('stories')}>← Back to stories</button></div></div>
-              {preview ? <article className="nd-story-preview"><p className="nd-eyebrow">{categories.find(item => String(item.id) === category)?.name}</p><h1>{title || 'Untitled story'}</h1><p>By {selected?.author_username || access.username}</p>{featuredImage && <figure><NewsImage src={featuredImage.url} alt={featuredAlt} />{featuredCaption && <figcaption>{featuredCaption}</figcaption>}</figure>}<RichTextEditor key={`preview-${selected?.id || 'new'}`} value={content} editable={false} /></article> : <form onSubmit={save}><fieldset disabled={busy || uploading || !editable}><label>Headline<input required maxLength={255} value={title} onChange={e => setTitle(e.target.value)} placeholder="Give your story a clear headline" /></label><label>Category<select aria-label="Category" required value={category} onChange={e => setCategory(e.target.value)}><option value="">Select a category</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{editable && <div className="nd-create-category"><button type="button" onClick={() => setAddingCategory(!addingCategory)}>+ Add category</button>{addingCategory && <div className="nd-actions"><label>New category name<input maxLength={100} value={newCategoryName} onChange={event => setNewCategoryName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void addCategoryToStory() } }} /></label><button type="button" disabled={!newCategoryName.trim() || busy} onClick={() => void addCategoryToStory()}>Create category</button><button type="button" onClick={() => setAddingCategory(false)}>Cancel</button></div>}</div>}<FeaturedImage image={featuredImage} alt={featuredAlt} caption={featuredCaption} editable={!!editable} onImage={setFeaturedImage} onAlt={setFeaturedAlt} onCaption={setFeaturedCaption} onBusy={setUploading} /><div><p className="nd-field-label">Story</p><RichTextEditor key={selected?.id || 'new'} value={content} editable={!!editable} disabled={busy || uploading} onChange={setContent} onBusy={setUploading} /></div></fieldset>
+              {preview ? <article className="nd-story-preview"><p className="nd-eyebrow">{categories.find(item => String(item.id) === category)?.name}</p><h1>{title || 'Untitled story'}</h1><p>By {selected?.author_username || access.username}</p>{(featuredImage || /^https:\/\//i.test(featuredLink.trim())) && <figure><NewsImage src={featuredImage?.url || featuredLink.trim()} alt={featuredAlt} />{featuredCaption && <figcaption>{featuredCaption}</figcaption>}</figure>}<RichTextEditor key={`preview-${selected?.id || 'new'}`} value={content} editable={false} /></article> : <form onSubmit={save}><fieldset disabled={busy || uploading || !editable}><label>Headline<input required maxLength={255} value={title} onChange={e => setTitle(e.target.value)} placeholder="Give your story a clear headline" /></label><label>Category<select aria-label="Category" required value={category} onChange={e => setCategory(e.target.value)}><option value="">Select a category</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{editable && <div className="nd-create-category"><button type="button" onClick={() => setAddingCategory(!addingCategory)}>+ Add category</button>{addingCategory && <div className="nd-actions"><label>New category name<input maxLength={100} value={newCategoryName} onChange={event => setNewCategoryName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void addCategoryToStory() } }} /></label><button type="button" disabled={!newCategoryName.trim() || busy} onClick={() => void addCategoryToStory()}>Create category</button><button type="button" onClick={() => setAddingCategory(false)}>Cancel</button></div>}</div>}<FeaturedImage image={featuredImage} link={featuredLink} onLink={setFeaturedLink} alt={featuredAlt} caption={featuredCaption} editable={!!editable} onImage={setFeaturedImage} onAlt={setFeaturedAlt} onCaption={setFeaturedCaption} onBusy={setUploading} /><div><p className="nd-field-label">Story</p><RichTextEditor key={selected?.id || 'new'} value={content} editable={!!editable} disabled={busy || uploading} onChange={setContent} onBusy={setUploading} /></div></fieldset>
                 {!categories.length && <p>Add a category above before saving your story.</p>}
                 {selected?.feedback && <blockquote><strong>Editor feedback</strong><p>{selected.feedback}</p></blockquote>}
                 <div className="nd-actions">{editable && <button className="nd-primary" disabled={busy || uploading || !categories.length}>Save {selected ? 'changes' : 'draft'}</button>}{mode === 'writer' && ownEditable && <><button type="button" disabled={busy || uploading || !!dirty} onClick={() => transition('submit')}>Submit to editor</button><button className="nd-danger" type="button" disabled={busy || uploading} onClick={() => setDeleting(true)}>Delete</button></>}</div>
