@@ -1,13 +1,49 @@
+export type NewsroomRole = 'Author' | 'Editor'
 export type WorkspaceAccount = {
   profile_picture_url?: string | null
   username: string
-  role: 'Author' | 'Editor' | 'Administrator' | 'Superuser' | null
+  /** The role this request acted in: the open workspace's, for an account holding both. */
+  role: NewsroomRole | 'Administrator' | 'Superuser' | null
+  /** Every newsroom role the account holds. */
+  roles?: NewsroomRole[]
   workspace_url: string | null
 }
 export function saveSession(account: WorkspaceAccount, tokens: { access: string; refresh?: string }) {
   sessionStorage.removeItem('katibaEditorSession')
   sessionStorage.removeItem('katibaAdminSession')
-  sessionStorage.setItem('katibaUserSession', JSON.stringify({ username: account.username, role: account.role, profile_picture_url: account.profile_picture_url || null, ...tokens }))
+  sessionStorage.setItem('katibaUserSession', JSON.stringify({ username: account.username, role: account.role, roles: account.roles || [], profile_picture_url: account.profile_picture_url || null, ...tokens }))
+}
+
+function savedSession(): { role?: string; roles?: NewsroomRole[] } {
+  try { return JSON.parse(sessionStorage.getItem('katibaUserSession') || '{}') } catch { return {} }
+}
+
+/** Newsroom roles this tab's account holds, as last confirmed by the server. */
+export function heldRoles(): NewsroomRole[] {
+  const roles = savedSession().roles
+  return Array.isArray(roles) ? roles.filter(role => role === 'Author' || role === 'Editor') : []
+}
+
+/**
+ * Act in `role` from now on in this tab, if the account holds it. The backend reads the role
+ * from the X-Newsroom-Role header that sessionFetch sends; it only chooses between roles the
+ * account already holds, so this never widens access.
+ */
+export function actAs(role: NewsroomRole): boolean {
+  const session = savedSession()
+  if (!heldRoles().includes(role)) return false
+  if (session.role !== role) sessionStorage.setItem('katibaUserSession', JSON.stringify({ ...session, role }))
+  return true
+}
+
+/** Open the workspace for the account's other role, after the server confirms it is held. */
+export async function switchWorkspace(role: NewsroomRole) {
+  if (!actAs(role)) throw new Error('This account does not have that workspace.')
+  const response = await sessionFetch('/api/users/me/')
+  if (!response.ok) throw new Error('Could not switch workspace. Sign in again.')
+  const account: WorkspaceAccount = await response.json()
+  if (account.role !== role || !account.workspace_url) throw new Error('This account no longer has that workspace.')
+  window.location.assign(account.workspace_url)
 }
 
 /** Shared token refresh and revocation for all account workspaces. */
@@ -22,6 +58,7 @@ export async function sessionFetch(input: RequestInfo | URL, options: RequestIni
     const headers = new Headers(options.headers)
     const account = saved()
     if (account.access) headers.set('Authorization', `Bearer ${account.access}`)
+    if ((account.role === 'Author' || account.role === 'Editor') && !headers.has('X-Newsroom-Role')) headers.set('X-Newsroom-Role', account.role)
     return fetch(input, { ...options, headers, credentials: 'omit' })
   }
   let response = await send()
@@ -60,7 +97,9 @@ export async function signInToWorkspace(username: string, password: string, role
   const response = await fetch('/api/users/login/', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) })
   const tokens = await response.json()
   if (!response.ok || !tokens.access) throw new Error(tokens.detail || 'Check your username and password.')
-  const profile = await fetch('/api/users/me/', { credentials: 'omit', headers: { Authorization: `Bearer ${tokens.access}` } })
+  // Ask to act in the role of this sign-in page: an account holding both roles may use either.
+  const acting: Record<string, string> = role === 'Administrator' ? {} : { 'X-Newsroom-Role': role }
+  const profile = await fetch('/api/users/me/', { credentials: 'omit', headers: { Authorization: `Bearer ${tokens.access}`, ...acting } })
   if (!profile.ok) throw new Error('Could not verify your workspace access.')
   const account: WorkspaceAccount = await profile.json()
   if (!account.workspace_url) throw new Error('This account does not have workspace access yet. Ask your administrator to assign Writer or Editor access.')

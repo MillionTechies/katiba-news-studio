@@ -1,5 +1,6 @@
 import { Bell, Contrast, LockKeyhole, PenLine, ShieldCheck } from 'lucide-react'
-import { sessionFetch } from '../../auth/session'
+import { heldRoles, sessionFetch } from '../../auth/session'
+import { RoleRequest } from '../access/RoleRequest'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import './AuthorSettings.css'
@@ -247,8 +248,9 @@ export default function AuthorSettings() {
             </div>
             <div className="as-readonly-field">
               <span>Workspace role</span>
-              <strong><span className="as-role">Author</span></strong>
+              <strong><span className="as-role">{heldRoles().includes('Editor') ? 'Writer and editor' : 'Writer'}</span></strong>
             </div>
+            <RoleRequest />
 
             <div className="as-subsection">
               <h3>Change password</h3>
@@ -388,7 +390,7 @@ export default function AuthorSettings() {
             <div className="as-privacy-list">
               <div>
                 <strong>Account information</strong>
-                <p>Your username and account email are used to identify your account. You cannot change your role from this page.</p>
+                <p>Your username and account email are used to identify your account. An administrator grants newsroom access, including any request you send for editor access.</p>
               </div>
               <div>
                 <strong>Published work</strong>
