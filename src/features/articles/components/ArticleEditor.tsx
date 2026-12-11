@@ -53,6 +53,8 @@ interface ArticleRecord {
   featured_image?: string | null;
   image?: string | null;
   image_url?: string | null;
+  /** False when the writer has hidden this published article from readers. */
+  is_active?: boolean;
   [key: string]: unknown;
 }
 
@@ -503,7 +505,8 @@ export const ArticleEditor: React.FC<ArticleEditorProps> = ({ onBackToDashboard 
   const deleteArticle = async (article: ArticleRecord) => {
     const identifier = getArticleIdentifier(article);
     if (!identifier) return showMessage("This article has no usable ID.", "error");
-    if (!window.confirm(`Delete "${article.title}" permanently? This action cannot be undone.`)) return;
+    const live = normalizeStatus(article.status) === "published";
+    if (!window.confirm(`Delete "${article.title}" permanently?${live ? " It will be removed from the public site." : ""} This action cannot be undone.`)) return;
 
     setDeletingId(identifier);
     setMessage("");
@@ -530,6 +533,30 @@ export const ArticleEditor: React.FC<ArticleEditorProps> = ({ onBackToDashboard 
       showMessage(error instanceof Error ? error.message : "Unable to delete this article.", "error");
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  /** Hide a published article from readers, or show it again. Nothing is deleted. */
+  const toggleActive = async (article: ArticleRecord) => {
+    const identifier = getArticleIdentifier(article);
+    if (!identifier) return showMessage("This article has no usable ID.", "error");
+    const hide = article.is_active !== false;
+    if (hide && !window.confirm(`Hide "${article.title}" from readers? You can show it again at any time.`)) return;
+    setMessage("");
+    try {
+      const response = await authenticatedFetch(`${API_URL}${encodeURIComponent(identifier)}/`, {
+        method: "PATCH",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: !hide }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(getErrorMessage(data, hide ? "Unable to hide this article." : "Unable to show this article."));
+      }
+      setArticles((prev) => prev.map((item) => getArticleIdentifier(item) === identifier ? { ...item, is_active: !hide } : item));
+      showMessage(hide ? "Article hidden from readers." : "Article is visible to readers again.");
+    } catch (error) {
+      showMessage(error instanceof Error ? error.message : "Unable to change visibility.", "error");
     }
   };
 
@@ -823,6 +850,9 @@ export const ArticleEditor: React.FC<ArticleEditorProps> = ({ onBackToDashboard 
                         )}
                         <div className="absolute top-3 left-3 flex gap-2">
                           {statusBadge(status)}
+                          {status === "published" && article.is_active === false && (
+                            <span className="inline-flex items-center rounded-md border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">Hidden</span>
+                          )}
                         </div>
                       </div>
 
@@ -850,12 +880,17 @@ export const ArticleEditor: React.FC<ArticleEditorProps> = ({ onBackToDashboard 
                             <button onClick={() => previewArticle(article)} className="p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors" title="Preview">
                               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                             </button>
-                            {(status === 'draft' || status === 'rejected') && (
+                            {(status === 'draft' || status === 'rejected' || status === 'published') && (
                               <button onClick={() => editArticle(article)} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors" title="Edit">
                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                               </button>
                             )}
-                            {(status === 'draft' || status === 'rejected') && (
+                            {status === 'published' && (
+                              <button onClick={() => void toggleActive(article)} className="p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors" title={article.is_active === false ? "Show to readers" : "Hide from readers"} aria-label={article.is_active === false ? `Show "${article.title}" to readers` : `Hide "${article.title}" from readers`}>
+                                {article.is_active === false ? <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg> : <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A9.8 9.8 0 0112 5c4.5 0 8.3 2.9 9.5 7a10 10 0 01-2.4 3.9M6.6 6.6A10 10 0 002.5 12c1.3 4.1 5 7 9.5 7a9.7 9.7 0 005.4-1.6" /></svg>}
+                              </button>
+                            )}
+                            {(status === 'draft' || status === 'rejected' || status === 'published') && (
                               <button onClick={() => void deleteArticle(article)} disabled={deletingId === articleId} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors disabled:opacity-50" title="Delete">
                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                               </button>
@@ -909,11 +944,15 @@ export const ArticleEditor: React.FC<ArticleEditorProps> = ({ onBackToDashboard 
                     {field("Location", "article-location", form.location, (v) => updateField("location", v), { placeholder: "E.g., Nairobi, Kenya" })}
                     {field("Author Byline", "article-author", form.author, (v) => updateField("author", v), { placeholder: "Jane Doe" })}
                     <div>
-                      <label htmlFor="article-status" className={labelClass}>Initial Status</label>
-                      <select id="article-status" value={form.status} onChange={(e) => updateField("status", e.target.value as ArticleStatus)} className={inputClass}>
-                        <option value="draft">Draft</option>
-                        <option value="under_review">Submit for Review</option>
-                      </select>
+                      <label htmlFor="article-status" className={labelClass}>{form.status === "published" ? "Status" : "Initial Status"}</label>
+                      {form.status === "published" ? (
+                        <p id="article-status" className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">Published · your changes go live when you save.</p>
+                      ) : (
+                        <select id="article-status" value={form.status} onChange={(e) => updateField("status", e.target.value as ArticleStatus)} className={inputClass}>
+                          <option value="draft">Draft</option>
+                          <option value="under_review">Submit for Review</option>
+                        </select>
+                      )}
                     </div>
                   </div>
                 </div>
