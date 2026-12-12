@@ -11,6 +11,9 @@ import { WorkspaceSwitch } from '../../dashboard/components/WorkspaceSwitch'
 import AuthorSettings from './AuthorSettings'
 import { useDashboardTheme } from '../../dashboard/hooks/useDashboardTheme'
 import './writer-theme.css'
+import { MobileBar } from '../../dashboard/components/MobileBar'
+import { useMobileDrawer } from '../../dashboard/components/mobileDrawer'
+import '../../dashboard/styles/mobile.css'
 
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, CircleCheck, CircleDashed, Clock3, Eye, FileText, Heart, MessageSquare, PenLine, RefreshCw, Search } from 'lucide-react'
@@ -657,6 +660,7 @@ function CommentsModeration({ authenticatedFetch }: { authenticatedFetch: Authen
 function AuthorDashboard() {
   const { theme, toggleTheme } = useDashboardTheme()
   const [tab, setTab] = useState<Tab>(getTabFromUrl)
+  const drawer = useMobileDrawer()
   const [session, setSession] = useState<Session | null>(getSession)
   const [account, setAccount] = useState<Record<string, unknown> | null>(null)
   const [articles, setArticles] = useState<Article[]>([])
@@ -1558,7 +1562,8 @@ function AuthorDashboard() {
         }
       `}</style>
 
-      <aside className="ad-sidebar">
+      <MobileBar workspace="AUTHOR WORKSPACE" page={currentNavItem?.label || 'Overview'} open={drawer.open} onToggle={drawer.toggle} onClose={() => drawer.close()} menuButton={drawer.menuButton} drawerId="author-drawer" />
+      <aside className="ad-sidebar" id="author-drawer" {...drawer.drawerProps}>
         <div className="ad-brand">
           <div className="ad-brand-mark">K</div>
           <div>
@@ -1586,7 +1591,7 @@ function AuthorDashboard() {
               <button
                 type="button"
                 className={`ad-nav-button ${tab === item.id ? 'active' : ''}`}
-                onClick={() => changeTab(item.id)}
+                onClick={() => { drawer.close(); changeTab(item.id) }}
                 aria-current={tab === item.id ? 'page' : undefined}
                 title={item.description}
               >
