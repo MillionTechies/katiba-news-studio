@@ -4,6 +4,9 @@ import { ArrowLeft, ChevronDown, ChevronRight, Sparkles } from 'lucide-react'
 import './workspace-controls.css'
 import { signOut } from '../../auth/session'
 import { useId, useState } from 'react'
+import { MobileBar } from './MobileBar'
+import { useMobileDrawer } from './mobileDrawer'
+import '../styles/mobile.css'
 import { publicUrl } from '../../publicSite'
 export type SidebarItem = { id: string; label: string; href?: string; parentId?: string }
 export type SidebarProps = {
@@ -14,10 +17,16 @@ export type SidebarProps = {
   disabled?: boolean
 }
 
-export function Sidebar({ workspace, items, activeItem, onNavigate, disabled }: SidebarProps) {
+export function Sidebar({ workspace, items, activeItem, onNavigate: navigateTo, disabled }: SidebarProps) {
   const groupPrefix = useId()
+  const drawerId = `${groupPrefix}-drawer`
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
-  return <aside className="nd-sidebar">
+  const drawer = useMobileDrawer()
+  const onNavigate = (id: string) => { drawer.close(); navigateTo(id) }
+  const page = items.find(item => item.id === activeItem)?.label
+  return <>
+  <MobileBar workspace={workspace} page={page && navigationLabel(page)} open={drawer.open} onToggle={drawer.toggle} onClose={() => drawer.close()} menuButton={drawer.menuButton} drawerId={drawerId} />
+  <aside className="nd-sidebar" id={drawerId} {...drawer.drawerProps}>
     <a className="nd-brand" href={publicUrl()}><span className="workspace-brand-mark">K</span><div><strong>Katiba News</strong><small>{workspace}</small></div></a>
     <div className="nd-section-label">WORKSPACE</div>
     <nav aria-label="Workspace navigation">
@@ -40,4 +49,5 @@ export function Sidebar({ workspace, items, activeItem, onNavigate, disabled }: 
     <div className="nd-sidebar-note"><span aria-hidden="true"><Sparkles size={20} /></span><h3>Good stories<br />build a better Kenya.</h3><p>Keep informing.<br />Keep inspiring.</p></div>
     <a className="nd-back" href={publicUrl()}><ArrowLeft size={16} aria-hidden="true" /> Back to Katiba News</a>
   </aside>
+  </>
 }
