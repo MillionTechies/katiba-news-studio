@@ -38,7 +38,7 @@
 .nd-shell label { display: flex; flex-direction: column; gap: 8px; font-size: 12px; font-weight: 600; }
 .nd-shell input, .nd-shell select, .nd-shell textarea { width: 100%; padding: 11px 12px; border: 1px solid #d9dfe5; border-radius: 6px; color: #263747; background: #fff; font-weight: 400; }
 .nd-shell textarea { resize: vertical; line-height: 1.7; }
-.nd-table-wrap { overflow-x: auto; }
+.nd-table-wrap { overflow-x: auto; position: relative; }
 .nd-shell table { width: 100%; border-collapse: collapse; text-align: left; }
 .nd-shell th { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #77838e; background: #f7f9fa; padding: 13px 12px; }
 .nd-shell td { padding: 19px 12px; border-bottom: 1px solid #edf0f3; font-size: 12px; }
