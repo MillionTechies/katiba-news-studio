@@ -15,12 +15,14 @@ import './writer-theme.css'
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, CircleCheck, CircleDashed, Clock3, Eye, FileText, Heart, MessageSquare, PenLine, RefreshCw, Search } from 'lucide-react'
 const ArticleEditor = lazy(() => import('../articles/components/ArticleEditor').then(module => ({ default: module.ArticleEditor })))
+const EventManager = lazy(() => import('../events/EventManager'))
 const BlogView = lazy(() => import('../blogs/components/BlogView').then(module => ({ default: module.BlogView })))
 
 type Tab =
   | 'dashboard'
   | 'articles'
   | 'blogs'
+  | 'events'
   | 'analytics'
   | 'media'
   | 'comments'
@@ -88,6 +90,7 @@ const navItems: {
   { id: 'dashboard', label: 'Overview', description: 'Publishing overview' },
   { id: 'articles', label: 'Articles', description: 'Create and manage articles' },
   { id: 'blogs', label: 'Blogs', description: 'Explore blog content' },
+  { id: 'events', label: 'Events', description: 'Forums, workshops and webinars' },
   { id: 'analytics', label: 'Analytics', description: 'Publishing performance' },
   { id: 'media', label: 'Media library', description: 'Manage media resources' },
   { id: 'comments', label: 'Comments', description: 'Reader conversations' },
@@ -1298,6 +1301,9 @@ function AuthorDashboard() {
           <Suspense fallback={<p className="ad-inline-loading" role="status">Loading tools…</p>}><BlogView /></Suspense>
         </section>
       )
+    }
+    if (tab === 'events') {
+      return <Suspense fallback={<p className="ad-inline-loading" role="status">Loading tools…</p>}><EventManager role="writer" /></Suspense>
     }
     if (tab === 'profile') {
       return (
