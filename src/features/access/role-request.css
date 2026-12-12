@@ -1,0 +1,15 @@
+.role-request { display: grid; gap: 10px; margin-top: 16px; padding: 16px; border: 1px solid var(--workspace-border); border-radius: 12px; background: var(--workspace-surface); color: var(--workspace-text); }
+.role-request h3 { margin: 0; font-size: 15px; }
+.role-request p { margin: 0; color: var(--workspace-muted); font-size: 13px; line-height: 1.5; }
+.role-request .role-request-status { color: var(--workspace-text); }
+.role-request .role-request-form { display: grid; gap: 8px; }
+.role-request label { font-size: 13px; font-weight: 600; }
+.role-request label span { color: var(--workspace-muted); font-weight: 400; }
+.role-request textarea { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid var(--workspace-border); border-radius: 8px; background: var(--workspace-soft); color: inherit; font: inherit; resize: vertical; }
+.role-request-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.role-request button { justify-self: start; min-height: 36px; padding: 8px 14px; border: 1px solid var(--workspace-border); border-radius: 8px; background: transparent; color: var(--workspace-text); font: 600 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+.role-request button.role-request-primary { border-color: var(--workspace-accent); background: var(--workspace-accent); color: #fff; }
+.role-request button.role-request-primary:hover:not(:disabled) { background: var(--workspace-accent-hover); }
+.role-request button:disabled { opacity: .6; cursor: progress; }
+.role-request button:focus-visible, .role-request textarea:focus-visible { outline: 3px solid #55cfa8; outline-offset: 2px; }
+.role-request .role-request-error { color: #b42318; }

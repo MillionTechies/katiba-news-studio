@@ -53,6 +53,7 @@ function pathToView(path: string): View {
     case '/author/dashboard/article':
     case '/author/dashboard/articles':
     case '/author/dashboard/blogs':
+    case '/author/dashboard/events':
     case '/author/dashboard/news':
     case '/author/dashboard/analytics':
     case '/author/dashboard/media':

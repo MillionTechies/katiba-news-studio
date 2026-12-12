@@ -13,3 +13,24 @@
 .workspace-theme-toggle:focus-visible { outline: 3px solid #55cfa8; outline-offset: 3px; }
 
 .workspace-theme-toggle > span:first-child { font-size: 16px; line-height: 1; }
+
+/* Writer | Editor switch for accounts that hold both newsroom roles. */
+.workspace-switch { position: relative; flex-shrink: 0; }
+.workspace-switch > div {
+  display: inline-flex; padding: 3px; gap: 2px;
+  border: 1px solid var(--workspace-border); border-radius: 20px; background: var(--workspace-surface);
+}
+.nd-shell .workspace-switch button, .ad-shell .workspace-switch button {
+  min-height: 30px; padding: 5px 13px; border: 0; border-radius: 16px;
+  background: transparent; color: var(--workspace-muted);
+  font: 600 12px/1.2 Inter, system-ui, sans-serif; cursor: pointer;
+}
+.nd-shell .workspace-switch button:hover:not([aria-pressed="true"]):not(:disabled),
+.ad-shell .workspace-switch button:hover:not([aria-pressed="true"]):not(:disabled) { color: var(--workspace-text); background: var(--workspace-accent-soft); }
+.nd-shell .workspace-switch button[aria-pressed="true"], .ad-shell .workspace-switch button[aria-pressed="true"] { background: var(--workspace-accent); color: #fff; cursor: default; }
+.workspace-switch button:disabled:not([aria-pressed="true"]) { opacity: .6; cursor: progress; }
+.workspace-switch button:focus-visible { outline: 3px solid #55cfa8; outline-offset: 2px; }
+.workspace-switch-error {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; width: max-content; max-width: 260px; margin: 0;
+  padding: 8px 10px; border-radius: 8px; background: #fdecec; color: #9b1c1c; font-size: 12px;
+}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { AuthLayout, Field, FormError, PasswordField, RoleSwitch } from './AuthLayout'
-import { sessionFetch, saveSession, signInToWorkspace } from './session'
+import { actAs, sessionFetch, saveSession, signInToWorkspace } from './session'
 import type { WorkspaceAccount } from './session'
 import '../features/news/pages/editor-entry.css'
 
@@ -33,6 +33,8 @@ export default function Workspace({ role }: { role: StaffRole }) {
     if (!sessionStorage.getItem('katibaUserSession')) {
       queueMicrotask(() => { if (active) setChecking(false) })
     } else {
+      // Already signed in with an account that holds this role: open its workspace.
+      if (role !== 'Administrator') actAs(role)
       void sessionFetch('/api/users/me/').then(async response => {
         if (!response.ok) return
         const account: WorkspaceAccount = await response.json()
@@ -78,6 +80,8 @@ export function WorkspaceGate({ role, children }: { role: WorkspaceAccount['role
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
+    // The address decides the role: opening the other workspace's page acts in that role.
+    if (role === 'Author' || role === 'Editor') actAs(role)
     void sessionFetch('/api/users/me/').then(async response => {
       if (response.status === 401) { if (active) window.location.replace(staffLoginPath(role)); return }
       if (!response.ok) throw new Error('Could not check workspace access.')

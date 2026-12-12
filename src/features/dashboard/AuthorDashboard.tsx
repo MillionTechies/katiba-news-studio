@@ -7,6 +7,7 @@ import './profile-design.css'
 import { signOut } from '../../auth/session'
 import { NavigationIcon } from '../../dashboard/components/NavigationIcon'
 import { ThemeToggle } from '../../dashboard/components/ThemeToggle'
+import { WorkspaceSwitch } from '../../dashboard/components/WorkspaceSwitch'
 import AuthorSettings from './AuthorSettings'
 import { useDashboardTheme } from '../../dashboard/hooks/useDashboardTheme'
 import './writer-theme.css'
@@ -14,12 +15,14 @@ import './writer-theme.css'
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, CircleCheck, CircleDashed, Clock3, Eye, FileText, Heart, MessageSquare, PenLine, RefreshCw, Search } from 'lucide-react'
 const ArticleEditor = lazy(() => import('../articles/components/ArticleEditor').then(module => ({ default: module.ArticleEditor })))
+const EventManager = lazy(() => import('../events/EventManager'))
 const BlogView = lazy(() => import('../blogs/components/BlogView').then(module => ({ default: module.BlogView })))
 
 type Tab =
   | 'dashboard'
   | 'articles'
   | 'blogs'
+  | 'events'
   | 'analytics'
   | 'media'
   | 'comments'
@@ -87,6 +90,7 @@ const navItems: {
   { id: 'dashboard', label: 'Overview', description: 'Publishing overview' },
   { id: 'articles', label: 'Articles', description: 'Create and manage articles' },
   { id: 'blogs', label: 'Blogs', description: 'Explore blog content' },
+  { id: 'events', label: 'Events', description: 'Forums, workshops and webinars' },
   { id: 'analytics', label: 'Analytics', description: 'Publishing performance' },
   { id: 'media', label: 'Media library', description: 'Manage media resources' },
   { id: 'comments', label: 'Comments', description: 'Reader conversations' },
@@ -805,6 +809,7 @@ function AuthorDashboard() {
   const draftArticlesCount = useMemo(() => articles.filter(isDraft).length, [articles])
   const reviewArticlesCount = useMemo(() => articles.filter(isUnderReview).length, [articles])
   const totalArticleViews = useMemo(() => articles.reduce((sum, item) => sum + (Number(item.views_count) || 0), 0), [articles])
+  const totalBlogViews = useMemo(() => blogs.reduce((sum, item) => sum + (Number(item.views_count) || 0), 0), [blogs])
 
   // Blog Stats
   const publishedBlogsCount = useMemo(() => blogs.filter(isPublished).length, [blogs])
@@ -912,7 +917,7 @@ function AuthorDashboard() {
           
           <div className="ad-card-footer">
             <div className="ad-card-actions">
-              <span title="Views"><Eye size={14} aria-hidden="true" /> {formatNumber(record.views_count || 0)}<span className="ad-visually-hidden"> views</span></span>
+              <span title="Reads: real readers, once per reader per day"><Eye size={14} aria-hidden="true" /> {formatNumber(record.views_count || 0)}<span className="ad-visually-hidden"> reads</span></span>
               {type === 'Blog' ? (
                 <span title="Likes"><Heart size={14} aria-hidden="true" /> {formatNumber((record as Blog).likes_count || 0)}<span className="ad-visually-hidden"> likes</span></span>
               ) : (
@@ -1035,8 +1040,8 @@ function AuthorDashboard() {
              onClick={() => changeTab('articles')} 
            />
            <StatCard 
-             label="Total Views" 
-             value={loading ? '…' : formatNumber(totalArticleViews)} 
+             label="Total Reads" 
+             value={loading ? '…' : formatNumber(totalArticleViews + totalBlogViews)} 
              icon={<Eye size={20} />} 
              detail="View analytics →" 
              accent="blue" 
@@ -1235,10 +1240,11 @@ function AuthorDashboard() {
         {error && <div className="ad-alert ad-alert-error"><strong>Analytics could not be fully refreshed</strong><p>{error}</p></div>}
 
         {/* Global Stats for Analytics Header */}
-        <section className="ad-stats-grid ad-stats-grid-primary" style={{ marginBottom: '40px', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+        <section className="ad-stats-grid ad-stats-grid-primary" style={{ marginBottom: '40px', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
            <StatCard label="Total Articles" value={loading ? '…' : formatNumber(articles.length)} icon={<FileText size={20} />} detail="Total lifetime articles" accent="green" />
            <StatCard label="Total Blogs" value={loading ? '…' : formatNumber(blogs.length)} icon={<PenLine size={20} />} detail="Total lifetime blogs" accent="purple" />
-           <StatCard label="Article Views" value={loading ? '…' : formatNumber(totalArticleViews)} icon={<Eye size={20} />} detail="Total article views" accent="blue" />
+           <StatCard label="Article Reads" value={loading ? '…' : formatNumber(totalArticleViews)} icon={<Eye size={20} />} detail="Real readers of your articles" accent="blue" />
+           <StatCard label="Blog Reads" value={loading ? '…' : formatNumber(totalBlogViews)} icon={<Eye size={20} />} detail="Real readers of your blogs" accent="purple" />
            <StatCard label="Blog Likes" value={loading ? '…' : formatNumber(totalBlogLikes)} icon={<Heart size={20} />} detail="Total blog likes" accent="red" />
         </section>
 
@@ -1297,6 +1303,9 @@ function AuthorDashboard() {
           <Suspense fallback={<p className="ad-inline-loading" role="status">Loading tools…</p>}><BlogView /></Suspense>
         </section>
       )
+    }
+    if (tab === 'events') {
+      return <Suspense fallback={<p className="ad-inline-loading" role="status">Loading tools…</p>}><EventManager role="writer" /></Suspense>
     }
     if (tab === 'profile') {
       return (
@@ -1609,13 +1618,15 @@ function AuthorDashboard() {
             <Search className="ad-search-icon" size={16} aria-hidden="true" />
           </label>
 
+          <WorkspaceSwitch current="Author" />
+
           <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
 
           <div className="ad-user-chip">
             <ProfilePhoto initials={initials || 'A'} />
             <div>
               <div className="ad-user-name">{authorName.split(' ')[0] || 'Author'}</div>
-              <span className="ad-user-role">{session.role || 'Author'}</span>
+              <span className="ad-user-role">Writer</span>
             </div>
           </div>
           
