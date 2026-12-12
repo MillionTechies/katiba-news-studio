@@ -809,6 +809,7 @@ function AuthorDashboard() {
   const draftArticlesCount = useMemo(() => articles.filter(isDraft).length, [articles])
   const reviewArticlesCount = useMemo(() => articles.filter(isUnderReview).length, [articles])
   const totalArticleViews = useMemo(() => articles.reduce((sum, item) => sum + (Number(item.views_count) || 0), 0), [articles])
+  const totalBlogViews = useMemo(() => blogs.reduce((sum, item) => sum + (Number(item.views_count) || 0), 0), [blogs])
 
   // Blog Stats
   const publishedBlogsCount = useMemo(() => blogs.filter(isPublished).length, [blogs])
@@ -916,7 +917,7 @@ function AuthorDashboard() {
           
           <div className="ad-card-footer">
             <div className="ad-card-actions">
-              <span title="Views"><Eye size={14} aria-hidden="true" /> {formatNumber(record.views_count || 0)}<span className="ad-visually-hidden"> views</span></span>
+              <span title="Reads: real readers, once per reader per day"><Eye size={14} aria-hidden="true" /> {formatNumber(record.views_count || 0)}<span className="ad-visually-hidden"> reads</span></span>
               {type === 'Blog' ? (
                 <span title="Likes"><Heart size={14} aria-hidden="true" /> {formatNumber((record as Blog).likes_count || 0)}<span className="ad-visually-hidden"> likes</span></span>
               ) : (
@@ -1039,8 +1040,8 @@ function AuthorDashboard() {
              onClick={() => changeTab('articles')} 
            />
            <StatCard 
-             label="Total Views" 
-             value={loading ? '…' : formatNumber(totalArticleViews)} 
+             label="Total Reads" 
+             value={loading ? '…' : formatNumber(totalArticleViews + totalBlogViews)} 
              icon={<Eye size={20} />} 
              detail="View analytics →" 
              accent="blue" 
@@ -1239,10 +1240,11 @@ function AuthorDashboard() {
         {error && <div className="ad-alert ad-alert-error"><strong>Analytics could not be fully refreshed</strong><p>{error}</p></div>}
 
         {/* Global Stats for Analytics Header */}
-        <section className="ad-stats-grid ad-stats-grid-primary" style={{ marginBottom: '40px', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+        <section className="ad-stats-grid ad-stats-grid-primary" style={{ marginBottom: '40px', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
            <StatCard label="Total Articles" value={loading ? '…' : formatNumber(articles.length)} icon={<FileText size={20} />} detail="Total lifetime articles" accent="green" />
            <StatCard label="Total Blogs" value={loading ? '…' : formatNumber(blogs.length)} icon={<PenLine size={20} />} detail="Total lifetime blogs" accent="purple" />
-           <StatCard label="Article Views" value={loading ? '…' : formatNumber(totalArticleViews)} icon={<Eye size={20} />} detail="Total article views" accent="blue" />
+           <StatCard label="Article Reads" value={loading ? '…' : formatNumber(totalArticleViews)} icon={<Eye size={20} />} detail="Real readers of your articles" accent="blue" />
+           <StatCard label="Blog Reads" value={loading ? '…' : formatNumber(totalBlogViews)} icon={<Eye size={20} />} detail="Real readers of your blogs" accent="purple" />
            <StatCard label="Blog Likes" value={loading ? '…' : formatNumber(totalBlogLikes)} icon={<Heart size={20} />} detail="Total blog likes" accent="red" />
         </section>
 
